@@ -141,8 +141,7 @@ with tab_rec:
                           use_container_width=True)
 
 with tab_cmp:
-    st.write("Top 5 from each model for the selected movie. Disagreements show where "
-             "semantic understanding differs from keyword overlap.")
+    st.write("Top 5 from each model for the selected movie.")
     cols = st.columns(3, gap="large")
     for col, m in zip(cols, MODES):
         with col:
