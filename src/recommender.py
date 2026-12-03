@@ -119,7 +119,8 @@ class Recommender:
             s[~mask] = -np.inf
             s[i] = -np.inf
             # 4. Sort the scores and return the top 'k' results
-            top = [j for j in np.argsort(-s)[:k] if np.isfinite(s[j])]
+            #top = [j for j in np.argsort(-s)[:k] if np.isfinite(s[j])]
+            top = [j for j in np.argsort(-s)[:k] if s[j] > 0]
             logger.info(f"Generated {len(top)} recommendations for movie index {i} [mode={mode}, alpha={alpha}]")
             return [{"idx": int(j), "score": float(s[j]), "reasons": self.explain(i, int(j))}
                     for j in top]

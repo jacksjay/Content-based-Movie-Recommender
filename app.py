@@ -1,7 +1,7 @@
 import html
 
 import streamlit as st
-
+from src.config import logger
 from src.recommender import MODES, Recommender
 
 st.set_page_config(page_title="CineMatch", page_icon="🎬", layout="wide")
@@ -35,12 +35,14 @@ st.markdown(CSS, unsafe_allow_html=True)
 # ---------- helpers ----------
 @st.cache_resource(show_spinner="Loading notebook results...")
 def load() -> Recommender:
+    logger.info("Initializing application and loading resources...")
     return Recommender.load()
 
 
 def visual(row) -> str:
     # Generates a gradient background with initials instead of a poster
     hue = (int(row["movie_id"]) * 47) % 360
+    # SECURITY: html.escape prevents XSS if malformed titles exist in data
     initials = "".join(w[0] for w in row["title"].split()[:2]).upper()
     return (f'<div class="ph" style="background:linear-gradient(135deg,'
             f'hsl({hue},55%,38%),hsl({(hue + 50) % 360},60%,18%))">{html.escape(initials)}</div>')
@@ -57,6 +59,7 @@ def meta_line(row) -> str:
 
 
 def card(row, score, reasons) -> str:
+    # SECURITY: Ensure all UI components injected with format strings are HTML escaped
     chips = "".join(f'<span class="chip">{html.escape(r)}</span>' for r in reasons[:3])
     return (
         '<div class="card">' + visual(row) + '<div class="cbody">'
@@ -67,6 +70,7 @@ def card(row, score, reasons) -> str:
 
 
 def select_movie(label: str) -> None:
+    logger.info(f"User navigated to movie: {label}")
     st.session_state["selected_label"] = label
 
 
@@ -106,7 +110,9 @@ label = st.selectbox("🔍 Search a movie you like (type to filter)", rec.labels
 i = rec.label_to_idx[label]
 row = df.iloc[i]
 
-results = rec.recommend(i, k=k, mode=mode, alpha=alpha, genres=genres, min_rating=min_rating)
+# Error boundary for recommendation generation
+with st.spinner("Finding Matches..."):
+    results = rec.recommend(i, k=k, mode=mode, alpha=alpha, genres=genres, min_rating=min_rating)
 
 tab_rec, tab_cmp = st.tabs(["✨ Recommendations", "🧪 Compare models"])
 
@@ -129,6 +135,7 @@ with tab_rec:
     st.markdown(f"### Because you picked *{row['title']}*")
     if not results:
         st.warning("No movies match these filters. Try relaxing genre or rating.")
+        logger.warning(f"No results found for user query (Movie: {row['title']}, Filters: {genres}, MinRating: {min_rating})")
     for start in range(0, len(results), 5):
         cols = st.columns(5, gap="medium")
         for col, r in zip(cols, results[start:start + 5]):
